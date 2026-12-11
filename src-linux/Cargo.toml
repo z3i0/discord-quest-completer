@@ -2,15 +2,14 @@
 name = "src-linux"
 version = "0.1.0"
 edition = "2021"
-
-[dependencies]
-gtk4 = "0.7"
-glib = "0.18"
-open = "5.0"
+description = "Minimal Linux dummy game runner for Discord Quest Completer"
 
 [[bin]]
 name = "src-linux"
 path = "src/main.rs"
+
+[dependencies]
+winit = "0.30"
 
 [profile.release]
 opt-level = "z"

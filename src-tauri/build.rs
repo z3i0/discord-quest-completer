@@ -18,7 +18,7 @@ fn main() {
             resource_path.push("src-linux");
         }
         "macos" => {
-            resource_path.push("src-macos");
+            resource_path.push("src-darwin");
         }
         _ => {
             // Unknown OS, just continue

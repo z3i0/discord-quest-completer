@@ -8,7 +8,7 @@
 
 > A quest completer for Discord. Discord Quest Completer. I don't know what to call this, but there it is.
 
-A Windows desktop application for Discord Rich Presence and completing Discord Quest for games without needing to install the full actual games/applications. Perfect for completing Discord Quests and showing off your gaming status without the storage burden.
+A cross-platform desktop application (Windows, macOS, and Linux) for Discord Rich Presence and completing Discord Quests for games without needing to install the full actual games/applications. Perfect for completing Discord Quests and showing off your gaming status without the storage burden.
 
 
 <!--
@@ -136,20 +136,12 @@ The dummy game executale files used by this program are placed in a folder calle
 
 ## 🖥️ Supported Platforms
 
-- Windows 11 (not tested on Windows 10 but it should work)
+- **Windows** (Windows 10 / 11)
+- **macOS** (Apple Silicon & Intel via `.app` bundle runner)
+- **Linux** (`.AppImage`, `.deb`, `.rpm` via zero-dependency Rust runner)
 
-### 🐧 Linux and 🍎 MacOS Support?
-
-_TL;DR: Linux and macOS are not supported._
-
-Currently, only Windows is supported. I will try to add Linux support if I can. I don't have a macOS machine to test on, so macOS support is not going to happen.
-
-The reason for not having Linux and macOS support right now is that I want to make sure the dummy game runner has a minimal size — around 100KB or less for each platform.  
-For Windows, for example, I used Rust and the `windows` crate to access the Win32 API and create a dummy window. This compiles to a small 136KB executable.  
-I also tried a C# .NET app, which is fantastically small — only 7KB — but it may require the end-user to install the .NET 4.7 Runtime.
-
-For Linux, I don’t know where to start yet. I will try to explore more options to keep the runner binary small. It’s also a pain (Wine, Proton, etc. How does Discord detection even work on Linux? LMAO — same for macOS).  
-Additionally, if you are trying to run the windows build trough Wine in Linux, some of the dependencies such as Microsoft WebView2 somewhat problematic to install and get running.
+> [!NOTE]
+> On Linux and macOS, dummy game executables are stored in the application's local data directory so installed packages work without needing elevated permissions. On Windows, portable builds store them in `./games` next to the app and automatically fall back to `%LOCALAPPDATA%` if the app directory is read-only.
 
 ---
 
@@ -179,10 +171,10 @@ Install dependencies for the Vue.js frontend using pnpm
 pnpm install
 ```
 
-Make sure to build and copy the dummy game binary from `src-win` and is add it on tauri application's "resources" folder.
+Build and copy the platform-specific dummy game runner (`src-win`, `src-darwin`, or `src-linux`) into `src-tauri/resources/` automatically for your current OS:
 
 ```bash
-pnpm build:runner:win && pnpm copy:runner:win
+pnpm sync:runner
 ```
 
 Then run the Tauri dev command to start the development server.

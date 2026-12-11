@@ -1,29 +1,43 @@
-use gtk4::prelude::*;
-use gtk4::{Application, ApplicationWindow, Box, Button, Label, Orientation};
-use glib::clone;
 use std::env;
-use std::process;
+use std::thread;
+use std::time::Duration;
+use winit::application::ApplicationHandler;
+use winit::dpi::LogicalSize;
+use winit::event::WindowEvent;
+use winit::event_loop::{ActiveEventLoop, EventLoop};
+use winit::window::{Window, WindowAttributes, WindowId};
 
-fn main() {
+struct Config {
+    title: String,
+    start_hidden: bool,
+}
+
+impl Default for Config {
+    fn default() -> Self {
+        Self {
+            title: "Discord Quest Completer".to_string(),
+            start_hidden: false,
+        }
+    }
+}
+
+fn parse_args() -> Config {
     let args: Vec<String> = env::args().collect();
-    
-    let mut title = "Discord Quest Completer".to_string();
-    let mut start_hidden = false;
-    
-    // Parse arguments
+    let mut config = Config::default();
     let mut i = 1;
+
     while i < args.len() {
         match args[i].as_str() {
             "--title" => {
                 if i + 1 < args.len() {
-                    title = args[i + 1].clone();
+                    config.title = args[i + 1].clone();
                     i += 2;
                 } else {
                     i += 1;
                 }
             }
             "--tray" => {
-                start_hidden = true;
+                config.start_hidden = true;
                 i += 1;
             }
             _ => {
@@ -32,75 +46,74 @@ fn main() {
         }
     }
 
-    let app = Application::builder()
-        .application_id("me.markterence.discordquestcompleter.runner")
-        .build();
-
-    let title_clone = title.clone();
-    let start_hidden_clone = start_hidden;
-
-    app.connect_activate(move |app| {
-        build_ui(app, &title_clone, start_hidden_clone);
-    });
-
-    app.run();
+    config
 }
 
-fn build_ui(app: &Application, title_text: &str, start_hidden: bool) {
-    // Create main window
-    let window = ApplicationWindow::builder()
-        .application(app)
-        .title(title_text)
-        .default_width(400)
-        .default_height(400)
-        .build();
+struct DummyApp {
+    config: Config,
+    window: Option<Window>,
+}
 
-    // Create vertical box layout
-    let vbox = Box::new(Orientation::Vertical, 12);
-    vbox.set_margin_top(20);
-    vbox.set_margin_bottom(20);
-    vbox.set_margin_start(20);
-    vbox.set_margin_end(20);
+impl ApplicationHandler for DummyApp {
+    fn resumed(&mut self, event_loop: &ActiveEventLoop) {
+        if self.window.is_some() {
+            return;
+        }
 
-    // App title label
-    let app_label = Label::new(Some("Discord Quest Completer"));
-    app_label.add_css_class("title-1");
-    vbox.append(&app_label);
+        let attrs = WindowAttributes::default()
+            .with_title(&self.config.title)
+            .with_inner_size(LogicalSize::new(360.0, 180.0))
+            .with_visible(!self.config.start_hidden)
+            .with_resizable(true);
 
-    // Game title label
-    let title_label = Label::new(Some(title_text));
-    title_label.add_css_class("title-2");
-    title_label.set_margin_top(20);
-    vbox.append(&title_label);
+        match event_loop.create_window(attrs) {
+            Ok(window) => {
+                self.window = Some(window);
+            }
+            Err(err) => {
+                eprintln!("Failed to create window: {err}");
+                event_loop.exit();
+            }
+        }
+    }
 
-    // Description label
-    let desc_label = Label::new(Some("This program is part of the Discord Quest Completer"));
-    desc_label.set_margin_top(20);
-    vbox.append(&desc_label);
+    fn window_event(
+        &mut self,
+        event_loop: &ActiveEventLoop,
+        _window_id: WindowId,
+        event: WindowEvent,
+    ) {
+        if let WindowEvent::CloseRequested = event {
+            event_loop.exit();
+        }
+    }
+}
 
-    // GitHub link button
-    let link_button = Button::with_label("Source on Github");
-    link_button.set_margin_top(40);
-    
-    link_button.connect_clicked(|_| {
-        let _ = open::that("https://github.com/markterence/discord-quest-completer");
-    });
-    
-    vbox.append(&link_button);
+fn run_headless_fallback() {
+    loop {
+        thread::sleep(Duration::from_secs(3600));
+    }
+}
 
-    // Quit button
-    let quit_button = Button::with_label("Quit");
-    quit_button.set_margin_top(10);
-    
-    quit_button.connect_clicked(clone!(@weak window => move |_| {
-        window.close();
-    }));
-    
-    vbox.append(&quit_button);
+fn main() {
+    let config = parse_args();
 
-    window.set_child(Some(&vbox));
+    // If running in a headless session without X11/Wayland, stay alive cleanly
+    let event_loop = match EventLoop::new() {
+        Ok(el) => el,
+        Err(err) => {
+            eprintln!("No display available ({err}), falling back to headless mode");
+            run_headless_fallback();
+            return;
+        }
+    };
 
-    if !start_hidden {
-        window.present();
+    let mut app = DummyApp {
+        config,
+        window: None,
+    };
+
+    if let Err(err) = event_loop.run_app(&mut app) {
+        eprintln!("Event loop error: {err}");
     }
 }

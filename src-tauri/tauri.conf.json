@@ -1,7 +1,7 @@
 {
   "$schema": "https://schema.tauri.app/config/2",
   "productName": "Discord Quest Completer",
-  "version": "25.4.18",
+  "version": "25.10.7",
   "identifier": "me.markterence.discordquestcompleter",
   "build": {
     "beforeDevCommand": "pnpm dev",
@@ -33,6 +33,7 @@
   "bundle": {
     "active": true,
     "targets": "all",
+    "createUpdaterArtifacts": true,
     "icon": [
       "icons/32x32.png",
       "icons/128x128.png",
@@ -43,5 +44,13 @@
     "resources": [
       "resources/*"
     ]
+  },
+  "plugins": {
+    "updater": {
+      "pubkey": "dW50cnVzdGVkIGNvbW1lbnQ6IG1pbmlzaWduIHB1YmxpYyBrZXk6IDI2QjlGRkM2NTYzQkNEREMKUldUY3pUdFd4dis1Sm42VHdEeW81ZVJPdGlKMFZPVHBHSlhOTTJmWHIvSzBhZE5Ia24vNE80K3EK",
+      "endpoints": [
+        "https://github.com/z3i0/discord-quest-completer/releases/latest/download/latest.json"
+      ]
+    }
   }
 }
