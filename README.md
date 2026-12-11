@@ -48,6 +48,54 @@ Once installed, the app automatically checks GitHub Releases for updates (config
 
 ---
 
+## 🐧 Linux & Discord (Snap) Setup
+
+If you are running **Linux** and installed Discord via **Snap** (common on Ubuntu), Snap's sandbox blocks Discord from seeing running processes and places the Discord IPC socket in a confined directory. Follow these steps so Discord can detect dummy games and Custom Activity RPC:
+
+### 1. Run the App on Linux
+
+- **AppImage:**
+  ```bash
+  chmod +x Discord-Quest-Completer*.AppImage
+  ./Discord-Quest-Completer*.AppImage
+  ```
+- **Debian / Ubuntu (`.deb`):**
+  ```bash
+  sudo apt install ./discord-quest-completer*.deb
+  ```
+- **Fedora / RHEL (`.rpm`):**
+  ```bash
+  sudo dnf install ./discord-quest-completer*.rpm
+  ```
+
+### 2. Allow Discord (Snap) to Detect Running Games
+
+Connect the `system-observe` Snap permission so Discord can read running processes:
+
+```bash
+sudo snap connect discord:system-observe
+```
+
+Then **fully restart Discord** (quit it from the system tray, or run `killall Discord` and reopen Discord).
+
+### 3. Fix Custom Activity (Rich Presence IPC) on Snap Discord
+
+Snap Discord puts its IPC socket in `$XDG_RUNTIME_DIR/snap.discord/discord-ipc-0` instead of `$XDG_RUNTIME_DIR/discord-ipc-0`. Link it before launching Custom Activity:
+
+```bash
+ln -sf "$XDG_RUNTIME_DIR/snap.discord/discord-ipc-0" "$XDG_RUNTIME_DIR/discord-ipc-0"
+```
+
+### 4. Verify Discord Activity Settings
+
+1. Open **Discord → User Settings → Activity Privacy** and enable **Share your detected activities with others**.
+2. Start a game in **Discord Quest Completer** and check **Registered Games** in Discord Settings to confirm it is detected.
+
+> [!TIP]
+> If Snap confinement still prevents Quest detection on your distro, installing the official native Discord `.deb` or `.tar.gz` package from [discord.com/download](https://discord.com/download) avoids Snap sandboxing altogether.
+
+---
+
 ## ⚙️ How It Works
 
 Discord detects running verified games by checking active process executable names and folder paths. Discord Quest Completer generates a lightweight dummy executable matching the selected verified game's path and launches it in the background so Discord registers the game for Quest progress.
